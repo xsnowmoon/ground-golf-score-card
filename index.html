@@ -1,8 +1,43 @@
 <!doctype html>
+<!--
+====================================================================
+【グラウンドゴルフ スコアカード】 index.html ── ソース解説
+====================================================================
+■ このツールについて
+  グラウンドゴルフ大会のスコア記録・集計ツール。周（ラウンド）×
+  プレイヤー×ホールの打数を入れると、ホールインワンの特典
+  （1つにつき-3打）などを計算して順位まで出す。入力は
+  localStorage に自動保存。CSVの形式は固定（10列・BOM付き
+  UTF-8・CRLF）で、勝手に変えない約束になっている。
+  公開版（ground-golf-score-card）とゲーム内収録版は同一ファイル。
+  冒頭の小さな script は Google Analytics（アクセス集計）。
+
+■ ファイルの地図
+  1) <head> ………… 解析タグ、見た目（CSS）、表の骨組み。
+  2) <body> ………… 大会情報の入力、スコア表、集計と順位、
+     CSVの読み書きボタンなど。
+  3) 最後の大きな <script> … 状態（state）管理が中心。
+     空の周を作る（emptyRound）→ 保存/復元（save / load）→
+     セルの読み書き（cell / setCell）→ 集計（rawOf / playedOf /
+     countOf / hioOf / adjOf など）→ 描画とCSV処理。
+
+■ 変更ポイント
+  ・ホールインワン特典 … HIO_BONUS（adjOf が -特典×個数）。
+  ・ホール数 …………… HOLES と holeOrder()（回る順番）。
+  ・順位の決め方 …… 集計まわり（同点時はホールインワン数、
+    次に2打の数で比べる公式ルール）。
+  ・保存 ……………… save() / load() のキーと state の形。
+    形を変えると過去の保存が読めなくなるので注意。
+  ※CSVの列（日付,大会名,チーム名,コース名,スタートホール,周,
+    プレイヤー名,ホール,打数,ホールインワン）は変更禁止。
+
+■ 版について
+  Ver.20261127.1.1（2026-11-27）… 解説コメント追加（動作の変更なし）。
+====================================================================
+-->
 <html lang="ja">
   <head>
-  
-  <!-- Google tag (gtag.js) -->
+<!-- Google tag (gtag.js) -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-CPVCDXEBK6"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
@@ -10,16 +45,6 @@
   gtag('js', new Date());
   gtag('config', 'G-CPVCDXEBK6');
 </script>
-  
-  
-  
-  
-  
-  
-  
-  
-  
-  
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
@@ -939,7 +964,7 @@
       </details>
 
       <footer class="app-footer">
-        <div>作成：Snow Moon　Ver.20261115.1.0</div>
+        <div>作成：Snow Moon　Ver.20261127.1.1</div>
         <!-- 作者リンク：下の href の ★〜★ の部分を、ここを自分のURLに書き換える（ブログと動画、それぞれ本物のURLに差し替えてください。差し替えたらリンク横の「（準備中）」も消してください） -->
         <nav class="author-links" aria-label="作者のリンク">
           <a href="https://xsnowmoon.blogspot.com/" target="_blank" rel="noopener">作者のブログ<span class="soon">（らぶあげ）</span></a>
@@ -1013,7 +1038,8 @@
 
         /* ---------- 記録の自動保存（この端末の中に残す） ---------- */
         var STORAGE_KEY = "groundgolf-score-v1";
-        function save() {
+        /* ===== 保存：state 全体を localStorage へ（入力のたびに呼ばれる） ===== */
+function save() {
           try {
             localStorage.setItem(STORAGE_KEY, JSON.stringify({
               playerCount: state.playerCount,
@@ -1141,7 +1167,8 @@
           for (var h = 0; h < HOLES; h++) if (cell(r, i, h) === v) n++;
           return n;
         }
-        function hioOf(r, i) { return countOf(r, i, 1); }
+        /* ===== 集計の部品：ホールインワン数と特典の計算 ===== */
+function hioOf(r, i) { return countOf(r, i, 1); }
         function adjOf(r, i) { return -HIO_BONUS * hioOf(r, i); }
         function finalOf(r, i) { return rawOf(r, i) + adjOf(r, i); }
 
@@ -1620,7 +1647,7 @@
             html += "<p>（1）打数は算用数字または正の字で記入してください。斜めセルの左上が打数、右下が累計です。</p>";
             html += "<p>（2）ホールインワンの場合、打数欄には①と記入し、累計欄には1をプラスした数を記入、合計欄にはホールインワン1回につき3を引いた数を記入してください。</p>";
             html += "</div>";
-            html += "<p class='print-footer'>作成：Snow Moon　Ver.20261115.1.0</p>";
+            html += "<p class='print-footer'>作成：Snow Moon　Ver.20261127.1.1</p>";
             html += "</div>";
           }
           /* 総合順位表（全周のカードの後） */
@@ -1638,7 +1665,7 @@
           });
           html += "</tbody></table>";
           html += "<div class='print-notes'><p>打ち止めルール：" + esc(capLabel()) + "／「調整」はホールインワン1回につき −3打です。同点の時はホールインワンの多い人、次に2打の多い人が上位です。</p></div>";
-          html += "<p class='print-footer'>作成：Snow Moon　Ver.20261115.1.0</p>";
+          html += "<p class='print-footer'>作成：Snow Moon　Ver.20261127.1.1</p>";
           html += "</div>";
           sheet.innerHTML = html;
         }
